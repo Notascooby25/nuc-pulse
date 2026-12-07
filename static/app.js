@@ -141,8 +141,8 @@ function renderUps(ups) {
       : !healthy;
   lastUpsHealthy = healthy;
 
-  const charge = ups.battery_charge;
-  const chargePct = charge != null ? Math.max(0, Math.min(100, Number(charge))) : null;
+  const chargeRaw = ups.battery_charge != null ? Number(ups.battery_charge) : NaN;
+  const chargePct = Number.isFinite(chargeRaw) ? Math.max(0, Math.min(100, chargeRaw)) : null;
   let chargeBarClass = "ups-bar-good";
   if (chargePct != null) {
     if (!healthy && (ups.status_raw || "").includes("OB")) {
@@ -154,7 +154,8 @@ function renderUps(ups) {
     }
   }
 
-  const loadPct = ups.load_percent;
+  const loadRaw = ups.load_percent != null ? Number(ups.load_percent) : NaN;
+  const loadPct = Number.isFinite(loadRaw) ? loadRaw : null;
   const loadSub = ups.load_watts != null
     ? (ups.nominal_power_w != null ? `~${ups.load_watts} W of ${ups.nominal_power_w} W` : `~${ups.load_watts} W`)
     : (loadPct != null ? "Current UPS load" : "Not reported");
@@ -165,8 +166,10 @@ function renderUps(ups) {
   const thresholdText = thresholdParts.length ? `Shutdown at ${thresholdParts.join(" / ")}` : "Estimated backup time";
 
   const checks = ups.checks || [];
-  const checksPassed = ups.checks_passed != null ? ups.checks_passed : checks.filter(c => c.passed).length;
-  const checksTotal = ups.checks_total != null ? ups.checks_total : checks.length;
+  const checksPassedRaw = ups.checks_passed != null ? Number(ups.checks_passed) : checks.filter(c => c.passed).length;
+  const checksTotalRaw = ups.checks_total != null ? Number(ups.checks_total) : checks.length;
+  const checksPassed = Number.isFinite(checksPassedRaw) ? checksPassedRaw : 0;
+  const checksTotal = Number.isFinite(checksTotalRaw) ? checksTotalRaw : 0;
   const allChecksPassed = checksTotal > 0 && checksPassed === checksTotal;
 
   const subtitleParts = [];

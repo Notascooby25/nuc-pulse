@@ -4,6 +4,7 @@ import re
 import shutil
 import socket
 import subprocess
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -159,27 +160,39 @@ def query_nut_vars(
     timeout: float = 3.0,
 ) -> tuple[dict[str, str], str | None]:
     """Query a NUT server over TCP (read-only LIST VAR) without exposing host IPs in errors."""
+    deadline = time.monotonic() + timeout
     try:
         with socket.create_connection((host, port), timeout=timeout) as sock:
-            sock.settimeout(timeout)
+            remaining = max(0.05, deadline - time.monotonic())
+            sock.settimeout(remaining)
             sock.sendall(f"LIST VAR {ups_name}\n".encode("ascii"))
 
             chunks: list[bytes] = []
             total = 0
             while total < MAX_NUT_RESPONSE_BYTES:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return {}, f"NUT server timed out on TCP port {port}"
+                sock.settimeout(remaining)
                 try:
                     data = sock.recv(4096)
                 except socket.timeout:
-                    break
+                    return {}, f"NUT server timed out on TCP port {port}"
                 if not data:
                     break
                 chunks.append(data)
                 total += len(data)
                 joined = b"".join(chunks)
-                if b"END LIST VAR" in joined or b"\nERR " in joined or joined.startswith(b"ERR "):
+                if (
+                    b"\nEND LIST VAR " in joined
+                    or joined.startswith(b"END LIST VAR ")
+                    or b"\nERR " in joined
+                    or joined.startswith(b"ERR ")
+                ):
                     break
 
             try:
+                sock.settimeout(0.5)
                 sock.sendall(b"LOGOUT\n")
             except OSError:
                 pass

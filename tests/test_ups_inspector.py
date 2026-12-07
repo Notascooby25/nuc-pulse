@@ -425,3 +425,41 @@ async def test_inspect_ups_boot_order_accepts_systemctl_after_property(tmp_path)
     assert result["healthy"] is True
     assert result["checks_passed"] == 4
 
+
+def test_query_nut_vars_enforces_total_deadline():
+    import time
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def _slow_drip():
+        try:
+            conn, _ = srv.accept()
+            with conn:
+                conn.settimeout(2.0)
+                conn.recv(1024)
+                conn.sendall(b"BEGIN LIST VAR ups\n")
+                for _ in range(10):
+                    time.sleep(0.1)
+                    try:
+                        conn.sendall(b'VAR ups ups.status "OL"\n')
+                    except OSError:
+                        break
+        finally:
+            srv.close()
+
+    t = threading.Thread(target=_slow_drip, daemon=True)
+    t.start()
+
+    start = time.monotonic()
+    variables, err = query_nut_vars("ups", "127.0.0.1", port, timeout=0.25)
+    elapsed = time.monotonic() - start
+    t.join(timeout=2.0)
+
+    assert variables == {}
+    assert err is not None and "timed out" in err.lower()
+    assert elapsed < 0.8
+
+
