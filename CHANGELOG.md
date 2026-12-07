@@ -2,6 +2,12 @@
 
 What changed in each version, newest first, in plain English. One entry per release, added just before the owner's go-ahead.
 
+## 0.3.0 - 2026-12-07
+- Added a dedicated Power & UPS Protection section right below System Vitals, showing mains or battery status, battery charge, estimated runtime, and power load from a NUT UPS server.
+- Automatically checks the NUC's NUT failover setup (`nut-monitor` service running and enabled on boot, `wait-network.conf` boot-order drop-in, `MODE=netclient`, and live connection to the NAS UPS server) with green ticks and red crosses.
+- Raises Attention Required alerts and includes a sanitized UPS summary in the diagnostic report if mains power fails, the battery is low or needs replacing, or any failover check fails.
+- Reads the UPS address locally from a git-ignored `.env` file (`NUC_PULSE_UPS_TARGET`) or `/etc/ups/upsmon.conf` without ever storing private addresses or NUT credentials in the repository.
+
 ## 0.2.5 - 2026-11-03
 - The local preview script no longer loses track of a running preview. It refuses to start if the port is already in use, and `down` can stop a leftover preview from an earlier session. The dashboard itself is unchanged.
 - New dev-only screenshot tool for the preview, so PC and phone views can be checked before the owner is asked to look. It's never installed on the server.
