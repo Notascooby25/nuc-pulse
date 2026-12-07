@@ -66,3 +66,13 @@ def test_mock_nominal_mirrors_real_layout():
     assert by_id["sleepwell"]["container_name"] == "sleep_frontend_web"
     assert by_id["audio_scrobbler"]["container_name"] == "audio-scrobbler-app-backend-1"
     assert all(w["watching"] for w in apps["watchtowers"])
+
+
+@pytest.mark.asyncio
+async def test_root_html_includes_ups_section():
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get("/")
+        assert resp.status_code == 200
+        assert 'id="ups-container"' in resp.text
+        assert "Power & UPS Protection" in resp.text
+

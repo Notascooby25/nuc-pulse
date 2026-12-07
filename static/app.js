@@ -89,6 +89,9 @@ function renderDashboard(data) {
   document.getElementById("inet-dot").className = `indicator-dot ${sys.internet_ok ? "online" : ""}`;
   document.getElementById("tailscale-dot").className = `indicator-dot ${sys.tailscale_ok ? "online" : ""}`;
 
+  // Power & UPS Protection
+  renderUps(data.ups || null);
+
   // Backups
   renderPipelines(data.backups || {});
 
@@ -102,6 +105,163 @@ function renderDashboard(data) {
   renderContainers((data.apps || {}).containers || []);
 
   document.getElementById("last-updated-text").textContent = new Date().toLocaleTimeString();
+}
+
+let lastUpsHealthy = null;
+
+function renderUps(ups) {
+  const container = document.getElementById("ups-container");
+  if (!container) return;
+
+  if (!ups || !ups.configured) {
+    lastUpsHealthy = null;
+    const msg = (ups && ups.status_text) || "No UPS configured on this server.";
+    container.innerHTML = `
+      <div class="ups-card neutral">
+        <div class="ups-header">
+          <div class="pipeline-title-wrap">
+            <span class="status-icon" aria-hidden="true">ℹ️</span>
+            <div>
+              <div class="pipeline-name">UPS Monitoring Not Configured</div>
+              <div class="pipeline-sub">${escapeHtml(msg)}</div>
+            </div>
+          </div>
+          <span class="badge">Optional</span>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const healthy = Boolean(ups.healthy);
+  const existingDetails = container.querySelector(".ups-details");
+  const shouldOpen =
+    existingDetails && lastUpsHealthy === healthy
+      ? existingDetails.open
+      : !healthy;
+  lastUpsHealthy = healthy;
+
+  const charge = ups.battery_charge;
+  const chargePct = charge != null ? Math.max(0, Math.min(100, Number(charge))) : null;
+  let chargeBarClass = "ups-bar-good";
+  if (chargePct != null) {
+    if (!healthy && (ups.status_raw || "").includes("OB")) {
+      chargeBarClass = chargePct < 20 ? "ups-bar-danger" : "ups-bar-warn";
+    } else if (chargePct < 20) {
+      chargeBarClass = "ups-bar-danger";
+    } else if (chargePct < 50) {
+      chargeBarClass = "ups-bar-warn";
+    }
+  }
+
+  const loadPct = ups.load_percent;
+  const loadSub = ups.load_watts != null
+    ? (ups.nominal_power_w != null ? `~${ups.load_watts} W of ${ups.nominal_power_w} W` : `~${ups.load_watts} W`)
+    : (loadPct != null ? "Current UPS load" : "Not reported");
+
+  const thresholdParts = [];
+  if (ups.low_battery_charge != null) thresholdParts.push(`${ups.low_battery_charge}%`);
+  if (ups.low_battery_runtime != null) thresholdParts.push(`${ups.low_battery_runtime}s`);
+  const thresholdText = thresholdParts.length ? `Shutdown at ${thresholdParts.join(" / ")}` : "Estimated backup time";
+
+  const checks = ups.checks || [];
+  const checksPassed = ups.checks_passed != null ? ups.checks_passed : checks.filter(c => c.passed).length;
+  const checksTotal = ups.checks_total != null ? ups.checks_total : checks.length;
+  const allChecksPassed = checksTotal > 0 && checksPassed === checksTotal;
+
+  const subtitleParts = [];
+  if (ups.model) subtitleParts.push(ups.model);
+  if (ups.status_raw) subtitleParts.push(`NUT: ${ups.status_raw}`);
+  const subtitle = subtitleParts.length ? subtitleParts.join(" • ") : ups.status_text;
+
+  const showErrorNote = !healthy && (ups.state_label === "Unreachable" || ups.state_label === "Target Needed");
+
+  const specs = [];
+  if (ups.input_voltage != null) specs.push({ label: "Input Voltage", value: `${ups.input_voltage} V` });
+  if (ups.battery_voltage != null) specs.push({ label: "Battery Voltage", value: `${ups.battery_voltage} V` });
+  if (thresholdParts.length) specs.push({ label: "Low-Battery Cutoff", value: thresholdParts.join(" or ") });
+  if (ups.test_result) specs.push({ label: "Last Self-Test", value: ups.test_result });
+  if (ups.model) specs.push({ label: "UPS Model", value: ups.model });
+
+  const checksHtml = checks.map(c => `
+    <div class="ups-check-item ${c.passed ? "passed" : "failed"}">
+      <span class="ups-check-icon" aria-hidden="true">${c.passed ? "✅" : "❌"}</span>
+      <div class="ups-check-body">
+        <div class="ups-check-label">${escapeHtml(c.label)}</div>
+        <div class="ups-check-detail">${escapeHtml(c.detail)}</div>
+      </div>
+    </div>
+  `).join("");
+
+  const specsHtml = specs.length ? `
+    <div class="ups-specs">
+      ${specs.map(s => `
+        <div class="ups-spec-item">
+          <span class="ups-spec-label">${escapeHtml(s.label)}</span>
+          <span class="ups-spec-value">${escapeHtml(s.value)}</span>
+        </div>
+      `).join("")}
+    </div>
+  ` : "";
+
+  container.innerHTML = `
+    <div class="ups-card ${healthy ? "healthy" : "unhealthy"}">
+      <div class="ups-header">
+        <div class="pipeline-title-wrap">
+          <span class="status-icon" aria-hidden="true">${healthy ? "✅" : "❌"}</span>
+          <div>
+            <div class="pipeline-name">${escapeHtml(ups.state_label || "UPS Status")}</div>
+            <div class="pipeline-sub">${escapeHtml(subtitle)}</div>
+          </div>
+        </div>
+        <span class="badge ${allChecksPassed && healthy ? "nominal" : "danger"}">
+          ${checksPassed}/${checksTotal} setup checks
+        </span>
+      </div>
+
+      ${showErrorNote ? `<div class="ups-error-banner">${escapeHtml(ups.status_text)}</div>` : ""}
+
+      <div class="ups-metrics">
+        <div class="ups-metric">
+          <div class="card-label">Battery Charge</div>
+          <div class="ups-metric-val">${chargePct != null ? `${chargePct}%` : "—"}</div>
+          <div class="progress-bar-bg" role="progressbar" aria-label="UPS battery charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${chargePct != null ? chargePct : 0}">
+            <div class="progress-bar ${chargeBarClass}" style="width: ${chargePct != null ? chargePct : 0}%;"></div>
+          </div>
+          <div class="card-sub">${healthy ? "Ready for failover" : escapeHtml(ups.state_label || "Check battery")}</div>
+        </div>
+
+        <div class="ups-metric">
+          <div class="card-label">Est. Runtime</div>
+          <div class="ups-metric-val">${escapeHtml(ups.runtime_text || "—")}</div>
+          <div class="card-sub">${escapeHtml(thresholdText)}</div>
+        </div>
+
+        <div class="ups-metric">
+          <div class="card-label">Power Load</div>
+          <div class="ups-metric-val">${loadPct != null ? `${loadPct}%` : "—"}</div>
+          <div class="card-sub">${escapeHtml(loadSub)}</div>
+        </div>
+
+        <div class="ups-metric">
+          <div class="card-label">Failover Setup</div>
+          <div class="ups-metric-val">${checksPassed} / ${checksTotal}</div>
+          <div class="card-sub">${allChecksPassed ? "NUC ↔ Synology verified" : "Check details below"}</div>
+        </div>
+      </div>
+
+      <details class="ups-details" ${shouldOpen ? "open" : ""}>
+        <summary class="ups-details-summary">
+          <span>Setup Verification & Technical Readings</span>
+          <span class="pipeline-badge">${checksPassed}/${checksTotal} ▾</span>
+        </summary>
+        <div class="ups-drawer-body">
+          <div class="ups-checks-grid">${checksHtml}</div>
+          ${specsHtml}
+        </div>
+      </details>
+    </div>
+  `;
 }
 
 function renderPipelines(backups) {

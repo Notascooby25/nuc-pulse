@@ -270,6 +270,12 @@ body {
   border: 1px solid var(--red);
 }
 
+.badge.nominal {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green);
+}
+
 .net-row {
   display: flex;
   gap: 1rem;
@@ -292,6 +298,173 @@ body {
 
 .indicator-dot.online {
   background: var(--green);
+}
+
+/* Power & UPS Protection */
+.ups-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+}
+
+.ups-card.healthy {
+  border-left: 4px solid var(--green);
+}
+
+.ups-card.unhealthy {
+  border-left: 4px solid var(--red);
+}
+
+.ups-card.neutral {
+  border-left: 4px solid #4b5563;
+}
+
+.ups-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ups-error-banner {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--red-bg);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 6px;
+  color: #fecaca;
+  font-size: 0.82rem;
+}
+
+.ups-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.9rem;
+}
+
+.ups-metric {
+  background: #0d1322;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 0.7rem 0.85rem;
+}
+
+.ups-metric-val {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin: 0.25rem 0;
+}
+
+.progress-bar.ups-bar-good {
+  background: var(--green);
+}
+
+.progress-bar.ups-bar-warn {
+  background: var(--amber);
+}
+
+.progress-bar.ups-bar-danger {
+  background: var(--red);
+}
+
+.ups-details {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--card-border);
+}
+
+.ups-details-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.ups-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ups-details-summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.ups-drawer-body {
+  margin-top: 0.75rem;
+}
+
+.ups-checks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.ups-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  background: #0d1322;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+}
+
+.ups-check-item.failed {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.ups-check-icon {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+
+.ups-check-body {
+  min-width: 0;
+}
+
+.ups-check-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ups-check-detail {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ups-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--card-border);
+  font-size: 0.78rem;
+}
+
+.ups-spec-item {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.ups-spec-label {
+  color: var(--text-muted);
+}
+
+.ups-spec-value {
+  font-weight: 600;
+  color: var(--text-main);
 }
 
 /* 2-column card grid */

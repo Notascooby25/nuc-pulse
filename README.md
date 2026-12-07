@@ -12,6 +12,7 @@ A fast, lightweight, zero-configuration operational dashboard for Intel NUC serv
   - Parses `synology_backup_cron.log` and `google_backup_cron.log` for freshness and error status.
 - **Watchtower Fleet Tracking:** Reports all running Watchtower instances, their scopes, and inspects recent logs for image pull or GHCR authentication errors.
 - **Host Vitals & OS Updates:** Real-time CPU, RAM, Disk usage, pending security updates, and reboot-required flags without blocking the server.
+- **Power & UPS Protection (NUT):** Read-only telemetry (mains/battery state, charge %, runtime, load, thresholds) over NUT TCP port 3493, plus automatic verification of `nut-monitor.service`, boot-order `wait-network.conf`, and `MODE=netclient`. Configure locally via `NUC_PULSE_UPS_TARGET=ups@<NAS-IP>` in a git-ignored `.env` file (or automatic fallback to `/etc/ups/upsmon.conf` when readable).
 - **Security by Design:** Automatically scrubs credentials, tokens, and healthcheck URLs from logs before rendering.
 
 ---
