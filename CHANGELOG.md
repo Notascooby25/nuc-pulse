@@ -3,10 +3,10 @@
 What changed in each version, newest first, in plain English. One entry per release, added just before the owner's go-ahead.
 
 ## 0.3.0 - 2026-12-07
-- Added a dedicated Power & UPS Protection section right below System Vitals, showing mains or battery status, battery charge, estimated runtime, and power load from a NUT UPS server.
-- Automatically checks the NUC's NUT failover setup (`nut-monitor` service running and enabled on boot, `wait-network.conf` boot-order drop-in, `MODE=netclient`, and live connection to the NAS UPS server) with green ticks and red crosses.
-- Raises Attention Required alerts and includes a sanitized UPS summary in the diagnostic report if mains power fails, the battery is low or needs replacing, or any failover check fails.
-- Reads the UPS address locally from a git-ignored `.env` file (`NUC_PULSE_UPS_TARGET`) or `/etc/ups/upsmon.conf` without ever storing private addresses or NUT credentials in the repository.
+- Added a dedicated Power & UPS Protection panel showing mains or battery status, battery charge, estimated runtime, and power load from a NUT UPS server, plus automatic verification of the NUC's 4 failover checks (`nut-monitor` active/enabled, `wait-network.conf`, `MODE=netclient`, and live NAS NUT link).
+- Redesigned the dashboard into compact, one-look collapsible summary bars with green/red tally pills (such as `6/6` or `5/6` + `1/6`) so an all-healthy server fits on a single desktop screen without scrolling, while any section with a fault opens automatically to show full details and logs.
+- Raises Attention Required alerts and includes a sanitized UPS summary in the diagnostic report if mains power fails, the battery is low or needs replacing, or any failover check fails, reading the UPS address locally from `.env` (`NUC_PULSE_UPS_TARGET`) or `/etc/ups/upsmon.conf` without storing private addresses or credentials.
+- Improved accessibility, contrast, mobile touch targets (44px+ across buttons and drawers), keyboard focus rings, reduced-motion support, and drawer state preservation across 30-second auto-refreshes.
 
 ## 0.2.5 - 2026-11-03
 - The local preview script no longer loses track of a running preview. It refuses to start if the port is already in use, and `down` can stop a leftover preview from an earlier session. The dashboard itself is unchanged.
