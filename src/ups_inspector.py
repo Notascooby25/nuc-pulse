@@ -255,8 +255,8 @@ def _default_systemctl_runner(args: list[str]) -> tuple[int, str]:
 
 def _check_nut_service(
     systemctl_runner: Callable[[list[str]], tuple[int, str]],
-) -> tuple[dict, bool]:
-    """Return (check_dict, unit_installed)."""
+) -> tuple[dict, bool, bool]:
+    """Return (check_dict, unit_installed, unit_active)."""
     rc_active, out_active = systemctl_runner(["is-active", "nut-monitor.service"])
     rc_enabled, out_enabled = systemctl_runner(["is-enabled", "nut-monitor.service"])
 
@@ -278,6 +278,7 @@ def _check_nut_service(
                 "detail": "Active & enabled on boot",
             },
             True,
+            True,
         )
     if active and not enabled:
         return (
@@ -288,6 +289,7 @@ def _check_nut_service(
                 "detail": f"Running, but not enabled on boot ({out_enabled or 'disabled'})",
             },
             True,
+            True,
         )
     return (
         {
@@ -297,6 +299,7 @@ def _check_nut_service(
             "detail": f"Not running ({out_active or 'inactive'})",
         },
         installed,
+        False,
     )
 
 
@@ -330,7 +333,7 @@ def _check_boot_order(
     }
 
 
-def _check_nut_mode(nut_conf_path: str) -> tuple[dict, bool]:
+def _check_nut_mode(nut_conf_path: str, service_active: bool = False) -> tuple[dict, bool]:
     """Return (check_dict, file_exists)."""
     if not nut_conf_path or not os.path.exists(nut_conf_path):
         return (
@@ -344,6 +347,26 @@ def _check_nut_mode(nut_conf_path: str) -> tuple[dict, bool]:
         )
     try:
         content = Path(nut_conf_path).read_text(encoding="utf-8", errors="replace")
+    except PermissionError:
+        if service_active:
+            return (
+                {
+                    "id": "nut_mode",
+                    "label": "NUT client mode",
+                    "passed": True,
+                    "detail": "Active via nut-monitor (nut.conf restricted to root:nut)",
+                },
+                True,
+            )
+        return (
+            {
+                "id": "nut_mode",
+                "label": "NUT client mode",
+                "passed": False,
+                "detail": "Cannot read /etc/ups/nut.conf (permission denied) and nut-monitor is not running",
+            },
+            True,
+        )
     except OSError:
         return (
             {
@@ -416,8 +439,8 @@ def _inspect_ups_sync(
     target = resolved["target"]
     upsmon_unreadable = resolved["upsmon_unreadable"]
 
-    svc_check, svc_installed = _check_nut_service(systemctl_runner)
-    mode_check, nut_conf_exists = _check_nut_mode(nut_conf_path)
+    svc_check, svc_installed, svc_active = _check_nut_service(systemctl_runner)
+    mode_check, nut_conf_exists = _check_nut_mode(nut_conf_path, service_active=svc_active)
     boot_check = _check_boot_order(wait_network_dropin_path, systemctl_runner)
 
     nut_present = svc_installed or nut_conf_exists or upsmon_unreadable

@@ -2,6 +2,9 @@
 
 What changed in each version, newest first, in plain English. One entry per release, added just before the owner's go-ahead.
 
+## 0.3.1 - 2026-12-07
+- Stopped a false "Cannot read /etc/ups/nut.conf" alert on Fedora servers where `/etc/ups/nut.conf` is locked to `root:nut` (`0640`). When `nut.conf` is permission-restricted and `nut-monitor.service` is already active, NUC Pulse now marks the check healthy instead of demanding weaker file permissions; it still raises an alert if `nut-monitor` is not running, `nut.conf` is missing, or a readable `nut.conf` is not set to `MODE=netclient`.
+
 ## 0.3.0 - 2026-12-07
 - Added a dedicated Power & UPS Protection panel showing mains or battery status, battery charge, estimated runtime, and power load from a NUT UPS server, plus automatic verification of the NUC's 4 failover checks (`nut-monitor` active/enabled, `wait-network.conf`, `MODE=netclient`, and live NAS NUT link).
 - Redesigned the dashboard into compact, one-look collapsible summary bars with green/red tally pills (such as `6/6` or `5/6` + `1/6`) so an all-healthy server fits on a single desktop screen without scrolling, while any section with a fault opens automatically to show full details and logs.

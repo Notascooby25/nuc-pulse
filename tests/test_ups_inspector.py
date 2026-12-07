@@ -1,5 +1,6 @@
 import socket
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -461,5 +462,94 @@ def test_query_nut_vars_enforces_total_deadline():
     assert variables == {}
     assert err is not None and "timed out" in err.lower()
     assert elapsed < 0.8
+
+
+@pytest.mark.asyncio
+async def test_inspect_ups_unreadable_nut_conf_passes_when_nut_monitor_active(tmp_path, monkeypatch):
+    nut_conf, dropin = _write_healthy_nut_files(tmp_path)
+    port, thread = _start_fake_nut_server(SAMPLE_APC_RESPONSE)
+
+    real_read_text = Path.read_text
+
+    def _deny_nut_conf(self, *args, **kwargs):
+        if str(self) == nut_conf:
+            raise PermissionError("Permission denied")
+        return real_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", _deny_nut_conf)
+
+    result = await inspect_ups(
+        env={"NUC_PULSE_UPS_TARGET": f"ups@127.0.0.1:{port}"},
+        dotenv_path=str(tmp_path / ".env"),
+        upsmon_path=str(tmp_path / "upsmon.conf"),
+        nut_conf_path=nut_conf,
+        wait_network_dropin_path=dropin,
+        systemctl_runner=lambda args: (0, "active" if "is-active" in args else "enabled"),
+    )
+    thread.join(timeout=2.0)
+
+    by_id = {c["id"]: c for c in result["checks"]}
+    assert result["healthy"] is True
+    assert result["checks_passed"] == 4
+    assert result["checks_total"] == 4
+    assert result["issues"] == []
+    assert by_id["nut_mode"]["passed"] is True
+    assert "root:nut" in by_id["nut_mode"]["detail"]
+
+
+@pytest.mark.asyncio
+async def test_inspect_ups_unreadable_nut_conf_fails_when_nut_monitor_inactive(tmp_path, monkeypatch):
+    nut_conf, dropin = _write_healthy_nut_files(tmp_path)
+    port, thread = _start_fake_nut_server(SAMPLE_APC_RESPONSE)
+
+    real_read_text = Path.read_text
+
+    def _deny_nut_conf(self, *args, **kwargs):
+        if str(self) == nut_conf:
+            raise PermissionError("Permission denied")
+        return real_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", _deny_nut_conf)
+
+    result = await inspect_ups(
+        env={"NUC_PULSE_UPS_TARGET": f"ups@127.0.0.1:{port}"},
+        dotenv_path=str(tmp_path / ".env"),
+        upsmon_path=str(tmp_path / "upsmon.conf"),
+        nut_conf_path=nut_conf,
+        wait_network_dropin_path=dropin,
+        systemctl_runner=lambda args: (3, "inactive") if "is-active" in args else (1, "disabled"),
+    )
+    thread.join(timeout=2.0)
+
+    by_id = {c["id"]: c for c in result["checks"]}
+    assert result["healthy"] is False
+    assert by_id["nut_mode"]["passed"] is False
+    assert "not running" in by_id["nut_mode"]["detail"].lower()
+    assert any("NUT client mode" in issue for issue in result["issues"])
+
+
+@pytest.mark.asyncio
+async def test_inspect_ups_readable_wrong_nut_mode_still_fails_when_nut_monitor_active(tmp_path):
+    nut_conf = tmp_path / "nut.conf"
+    nut_conf.write_text("MODE=none\n", encoding="utf-8")
+    dropin = tmp_path / "wait-network.conf"
+    dropin.write_text("[Unit]\nAfter=network-online.target\n", encoding="utf-8")
+    port, thread = _start_fake_nut_server(SAMPLE_APC_RESPONSE)
+
+    result = await inspect_ups(
+        env={"NUC_PULSE_UPS_TARGET": f"ups@127.0.0.1:{port}"},
+        dotenv_path=str(tmp_path / ".env"),
+        upsmon_path=str(tmp_path / "upsmon.conf"),
+        nut_conf_path=str(nut_conf),
+        wait_network_dropin_path=str(dropin),
+        systemctl_runner=lambda args: (0, "active" if "is-active" in args else "enabled"),
+    )
+    thread.join(timeout=2.0)
+
+    by_id = {c["id"]: c for c in result["checks"]}
+    assert result["healthy"] is False
+    assert by_id["nut_mode"]["passed"] is False
+    assert "Expected MODE=netclient" in by_id["nut_mode"]["detail"]
+
 
 
