@@ -44,3 +44,16 @@ def test_report_lists_app_notes():
     md = build_diagnostic_markdown(get_mock_scenario("degraded"))
     assert "Container not found (expected jellyfin / jellyfin)" in md
     assert "not auto-updated" in md
+
+
+def test_report_includes_ups_power_protection():
+    nominal_md = build_diagnostic_markdown(get_mock_scenario("nominal"))
+    assert "## 3. Power & UPS Protection" in nominal_md
+    assert "On Mains" in nominal_md
+    assert "4/4" in nominal_md
+
+    degraded_md = build_diagnostic_markdown(get_mock_scenario("degraded"))
+    assert "## 3. Power & UPS Protection" in degraded_md
+    assert "On Battery" in degraded_md
+    assert "wait-network.conf" in degraded_md
+

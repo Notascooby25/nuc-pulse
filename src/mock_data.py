@@ -7,11 +7,46 @@ def get_mock_scenario(scenario: str = "nominal") -> dict:
 
     attention_items = []
     if not is_nominal:
+        attention_items.append("UPS on battery power (38% charge, ~14 min left)")
+        attention_items.append(
+            "UPS setup (Boot network-order drop-in): Missing wait-network.conf (After=network-online.target)"
+        )
         attention_items.append("Google Drive Sync: FAILED to upload (connection timeout)")
         attention_items.append("UK Expense Tracker: HTTP 500 Server Error")
         attention_items.append("Jellyfin Server: container not found")
         attention_items.append("sleep_watchtower: watching no containers")
         attention_items.append("OS Updates: 3 security updates pending")
+
+    ups_checks = [
+        {
+            "id": "nut_service",
+            "label": "nut-monitor service",
+            "passed": True,
+            "detail": "Active & enabled on boot",
+        },
+        {
+            "id": "boot_order",
+            "label": "Boot network-order drop-in",
+            "passed": is_nominal,
+            "detail": (
+                "Waits for network-online.target on reboot"
+                if is_nominal
+                else "Missing wait-network.conf (After=network-online.target)"
+            ),
+        },
+        {
+            "id": "nut_mode",
+            "label": "NUT client mode",
+            "passed": True,
+            "detail": "MODE=netclient",
+        },
+        {
+            "id": "nas_link",
+            "label": "Synology NUT link",
+            "passed": True,
+            "detail": "Connected via NUT (ups, TCP 3493)",
+        },
+    ]
 
     return {
         "timestamp": now,
@@ -48,6 +83,39 @@ def get_mock_scenario(scenario: str = "nominal") -> dict:
                 "healthy": is_nominal,
                 "summary": "All updates installed" if is_nominal else "7 updates pending (3 security)",
             },
+        },
+        "ups": {
+            "configured": True,
+            "healthy": is_nominal,
+            "state_label": "On Mains" if is_nominal else "On Battery",
+            "status_raw": "OL" if is_nominal else "OB DISCHRG",
+            "status_text": (
+                "On Mains · 100% battery · 41 min runtime · 18% load (~94W)"
+                if is_nominal
+                else "On Battery · 38% battery · 14 min runtime · 22% load (~114W)"
+            ),
+            "model": "Back-UPS ES 850G2",
+            "manufacturer": "American Power Conversion",
+            "battery_charge": 100 if is_nominal else 38,
+            "runtime_seconds": 2460 if is_nominal else 840,
+            "runtime_text": "41 min" if is_nominal else "14 min",
+            "load_percent": 18 if is_nominal else 22,
+            "load_watts": 94 if is_nominal else 114,
+            "nominal_power_w": 520,
+            "input_voltage": 238.0 if is_nominal else 0.0,
+            "battery_voltage": 13.6 if is_nominal else 12.1,
+            "low_battery_charge": 10,
+            "low_battery_runtime": 120,
+            "test_result": "Done and passed",
+            "checks": ups_checks,
+            "checks_passed": sum(1 for c in ups_checks if c["passed"]),
+            "checks_total": len(ups_checks),
+            "issues": []
+            if is_nominal
+            else [
+                "UPS on battery power (38% charge, ~14 min left)",
+                "UPS setup (Boot network-order drop-in): Missing wait-network.conf (After=network-online.target)",
+            ],
         },
         "backups": {
             "all_healthy": is_nominal,

@@ -13,6 +13,7 @@ from src.changelog import latest_release
 from src.mock_data import get_mock_scenario
 from src.report_builder import build_diagnostic_markdown
 from src.system_collector import collect_fast_vitals, collect_os_updates
+from src.ups_inspector import inspect_ups
 
 CACHED_STATE = {}
 MOCK_MODE = os.environ.get("NUC_PULSE_MOCK", "0") in ["1", "true", "yes"]
@@ -28,6 +29,7 @@ async def update_cached_state():
         updates = await collect_os_updates()
         vitals["updates"] = updates
 
+        ups = await inspect_ups()
         backups = await inspect_backups()
         apps = await inspect_apps_and_containers()
 
@@ -39,6 +41,12 @@ async def update_cached_state():
             attention_items.append(f"{updates['security_updates']} OS security updates pending")
         if vitals["reboot_required"]:
             attention_items.append("Server reboot required")
+        if ups.get("configured") and not ups.get("healthy", True):
+            ups_issues = ups.get("issues") or []
+            if ups_issues:
+                attention_items.extend(ups_issues)
+            else:
+                attention_items.append("UPS power protection needs attention")
         if not backups["all_healthy"]:
             attention_items.append("One or more backup pipelines or sync jobs failed/stale")
         if not apps["all_healthy"]:
@@ -53,6 +61,7 @@ async def update_cached_state():
             "attention_count": len(attention_items),
             "attention_items": attention_items,
             "system": vitals,
+            "ups": ups,
             "backups": backups,
             "apps": apps,
         }

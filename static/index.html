@@ -12,154 +12,147 @@
     <!-- Top Header -->
     <header class="header">
       <div class="header-left">
-        <h1 class="logo">🖥️ NUC Pulse</h1>
+        <h1 class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          <span>NUC Pulse</span>
+        </h1>
         <div class="system-meta" id="system-meta">Loading host details...</div>
       </div>
       <div class="header-right">
-        <div id="master-status-pill" class="status-pill nominal">
-          <span class="status-dot"></span>
+        <div id="master-status-pill" class="status-pill nominal" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
           <span id="master-status-text">CHECKING SYSTEMS...</span>
         </div>
-        <button id="export-btn" class="btn btn-export" onclick="openDiagnosticReport()" title="Export diagnostic Markdown report for troubleshooting">📋 Export Issues</button>
-        <button id="refresh-btn" class="btn" title="Force check now">🔄 Refresh</button>
+        <button id="export-btn" type="button" class="btn btn-export" title="Export sanitized diagnostic Markdown report">Export Issues</button>
+        <button id="refresh-btn" type="button" class="btn" title="Force check now">Refresh</button>
       </div>
     </header>
 
-    <!-- Preview Scenario Switcher (visible in mock mode) -->
-    <div id="preview-bar" class="preview-bar" style="display: none;">
-      <span>🔬 Preview Mode:</span>
-      <button class="btn btn-sm active" id="btn-nominal" onclick="setScenario('nominal')">All Nominal (Green Ticks)</button>
-      <button class="btn btn-sm" id="btn-degraded" onclick="setScenario('degraded')">Simulate Failure (Red Crosses)</button>
-    </div>
-
-    <!-- Attention Banner (only shown if there are issues) -->
-    <div id="attention-box" class="attention-box" style="display: none;">
-      <div class="attention-header">
-        <div class="attention-title">⚠️ Attention Required:</div>
-        <button class="btn btn-sm btn-export-alert" onclick="openDiagnosticReport()">📋 Copy Diagnostic Report</button>
+    <main id="dashboard-main">
+      <!-- Preview Scenario Switcher (visible in mock mode) -->
+      <div id="preview-bar" class="preview-bar" style="display: none;">
+        <span class="preview-label">Preview Mode:</span>
+        <div class="preview-actions">
+          <button type="button" class="btn btn-sm active" id="btn-nominal">All Nominal (Green Ticks)</button>
+          <button type="button" class="btn btn-sm" id="btn-degraded">Simulate Failure (Red Crosses)</button>
+        </div>
       </div>
-      <ul id="attention-list"></ul>
-    </div>
 
-    <!-- Row 1: System Vitals -->
-    <section class="section">
-      <h2 class="section-title">NUC Hardware & OS Vitals</h2>
-      <div class="vitals-grid">
-        <!-- CPU Card -->
-        <div class="card">
-          <div class="card-label">CPU & Load</div>
-          <div class="card-value" id="cpu-val">--%</div>
-          <div class="progress-bar-bg"><div class="progress-bar" id="cpu-bar"></div></div>
-          <div class="card-sub" id="load-val">Load avg: --, --, --</div>
+      <!-- Attention Banner (only shown if there are issues) -->
+      <div id="attention-box" class="attention-box" role="alert" style="display: none;">
+        <div class="attention-header">
+          <div class="attention-title">Attention Required</div>
+          <button id="attention-export-btn" type="button" class="btn btn-sm btn-export-alert">Copy Diagnostic Report</button>
         </div>
+        <ul id="attention-list"></ul>
+      </div>
 
-        <!-- RAM Card -->
-        <div class="card">
-          <div class="card-label">Memory (RAM)</div>
-          <div class="card-value" id="ram-val">-- GB / -- GB</div>
-          <div class="progress-bar-bg"><div class="progress-bar" id="ram-bar"></div></div>
-          <div class="card-sub" id="ram-percent">--% used</div>
-        </div>
-
-        <!-- Storage Card -->
-        <div class="card">
-          <div class="card-label">Disk Storage (/)</div>
-          <div class="card-value" id="disk-val">-- GB Free</div>
-          <div class="progress-bar-bg"><div class="progress-bar" id="disk-bar"></div></div>
-          <div class="card-sub" id="disk-percent">-- GB total (--% used)</div>
-        </div>
-
-        <!-- OS & Connectivity -->
-        <div class="card">
-          <div class="card-label">OS Updates & Network</div>
-          <div class="badge-row">
-            <span class="badge" id="updates-badge">Checking updates...</span>
-            <span class="badge" id="reboot-badge" style="display: none;">Reboot Req</span>
+      <!-- Row 1: System Vitals -->
+      <section class="section" aria-labelledby="vitals-heading">
+        <h2 class="section-title" id="vitals-heading">NUC Hardware &amp; OS Vitals</h2>
+        <div class="vitals-grid">
+          <div class="card">
+            <div class="card-label">CPU &amp; Load</div>
+            <div class="card-value" id="cpu-val">--%</div>
+            <div class="progress-bar-bg" aria-hidden="true"><div class="progress-bar" id="cpu-bar"></div></div>
+            <div class="card-sub" id="load-val">Load avg: --, --, --</div>
           </div>
-          <div class="net-row">
-            <span class="net-item"><span class="indicator-dot" id="inet-dot"></span> Internet</span>
-            <span class="net-item"><span class="indicator-dot" id="tailscale-dot"></span> Tailscale</span>
+
+          <div class="card">
+            <div class="card-label">Memory (RAM)</div>
+            <div class="card-value" id="ram-val">-- GB / -- GB</div>
+            <div class="progress-bar-bg" aria-hidden="true"><div class="progress-bar" id="ram-bar"></div></div>
+            <div class="card-sub" id="ram-percent">--% used</div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Disk Storage (/)</div>
+            <div class="card-value" id="disk-val">-- GB Free</div>
+            <div class="progress-bar-bg" aria-hidden="true"><div class="progress-bar" id="disk-bar"></div></div>
+            <div class="card-sub" id="disk-percent">-- GB total (--% used)</div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">OS Updates &amp; Network</div>
+            <div class="badge-row">
+              <span class="badge" id="updates-badge">Checking updates...</span>
+              <span class="badge" id="reboot-badge" style="display: none;">Reboot Req</span>
+            </div>
+            <div class="net-row">
+              <span class="net-item"><span class="indicator-dot" id="inet-dot" aria-hidden="true"></span> Internet</span>
+              <span class="net-item"><span class="indicator-dot" id="tailscale-dot" aria-hidden="true"></span> Tailscale</span>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Row 2: Local App & DB Archives Grid (2 columns wide) -->
-    <section class="section">
-      <h2 class="section-title">💾 Local App & Database Archives</h2>
-      <div class="grid-two-col" id="local-pipelines-container">
-        <div class="loading-placeholder">Inspecting local archives...</div>
-      </div>
-    </section>
-
-    <!-- Row 3: Offsite Sync Copies (NAS & Google side-by-side) -->
-    <section class="section">
-      <h2 class="section-title">☁️ Offsite Sync Copies (NAS & Google)</h2>
-      <div class="grid-two-col" id="offsite-pipelines-container">
-        <div class="loading-placeholder">Inspecting sync logs...</div>
-      </div>
-    </section>
-
-    <!-- Row 3: Applications & Watchtowers -->
-    <section class="section">
-      <h2 class="section-title">Core Applications & Live Probes</h2>
-      <div class="apps-grid" id="apps-container">
-        <!-- Generated by app.js -->
-        <div class="loading-placeholder">Connecting to container services...</div>
-      </div>
-    </section>
-
-    <!-- Row 4: Watchtower Fleet -->
-    <section class="section">
-      <h2 class="section-title">Watchtower Auto-Update Fleet</h2>
-      <div class="watchtower-grid" id="watchtowers-container">
-        <!-- Generated by app.js -->
-      </div>
-    </section>
-
-    <!-- Row 5: Full Container Inventory (Collapsible) -->
-    <section class="section">
-      <details class="container-drawer">
-        <summary class="drawer-summary">📦 Full Docker Container Inventory (<span id="container-count">0</span>)</summary>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Container Name</th>
-                <th>Image</th>
-                <th>Status</th>
-                <th>Public Ports</th>
-              </tr>
-            </thead>
-            <tbody id="containers-tbody"></tbody>
-          </table>
+      <!-- Row 2: One-Look Collapsible Health Panels -->
+      <section class="section" aria-labelledby="systems-heading">
+        <div class="section-header-row">
+          <h2 class="section-title" id="systems-heading">Systems &amp; Protection</h2>
+          <span class="section-hint">Click any row for full details</span>
         </div>
-      </details>
-    </section>
+
+        <div class="groups-stack">
+          <!-- Power & UPS Protection -->
+          <div id="ups-container">
+            <div class="loading-placeholder">Inspecting Power &amp; UPS Protection...</div>
+          </div>
+
+          <!-- Local App & Database Archives -->
+          <div id="local-pipelines-container">
+            <div class="loading-placeholder">Inspecting local archives...</div>
+          </div>
+
+          <!-- Offsite Sync Copies -->
+          <div id="offsite-pipelines-container">
+            <div class="loading-placeholder">Inspecting sync logs...</div>
+          </div>
+
+          <!-- Core Applications & Live Probes -->
+          <div id="apps-container">
+            <div class="loading-placeholder">Connecting to container services...</div>
+          </div>
+
+          <!-- Watchtower Auto-Update Fleet -->
+          <div id="watchtowers-container">
+            <div class="loading-placeholder">Inspecting Watchtower fleet...</div>
+          </div>
+
+          <!-- Full Docker Container Inventory -->
+          <div id="containers-container">
+            <div class="loading-placeholder">Loading container inventory...</div>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <footer class="footer">
       <span>Auto-refreshing every 30 seconds • <span id="last-updated-text">Just now</span></span>
       <div id="release-line" class="release-line" hidden>
-        <span id="release-version"></span> · <button type="button" class="link-btn" onclick="openReleaseNotes()">What's new</button>
+        <span id="release-version"></span> · <button id="whats-new-btn" type="button" class="link-btn">What's new</button>
       </div>
     </footer>
   </div>
 
   <!-- Diagnostic Report Modal -->
-  <dialog id="report-modal" class="report-modal">
+  <dialog id="report-modal" class="report-modal" aria-labelledby="report-title">
     <div class="modal-header">
       <div>
-        <h3 class="modal-title">📋 Diagnostic Issues Report</h3>
-        <div class="modal-sub">Sanitized Markdown report (secrets & IPs automatically removed) — ready to paste into AI chat.</div>
+        <h3 class="modal-title" id="report-title">Diagnostic Issues Report</h3>
+        <div class="modal-sub">Sanitized Markdown report (secrets &amp; IPs automatically removed) — ready to paste into AI chat.</div>
       </div>
-      <button class="btn btn-sm" onclick="closeDiagnosticReport()" aria-label="Close modal">✕ Close</button>
+      <button id="close-report-btn" type="button" class="btn btn-sm" aria-label="Close diagnostic report">Close</button>
     </div>
     <div class="modal-actions">
-      <button id="copy-report-btn" class="btn btn-primary" onclick="copyDiagnosticReport()">📋 Copy to Clipboard</button>
-      <button class="btn" onclick="downloadDiagnosticReport()">💾 Download .md</button>
-      <span id="copy-feedback" class="copy-feedback"></span>
+      <button id="copy-report-btn" type="button" class="btn btn-primary">Copy to Clipboard</button>
+      <button id="download-report-btn" type="button" class="btn">Download .md</button>
+      <span id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></span>
     </div>
-    <textarea id="report-textarea" class="report-textarea" readonly spellcheck="false">Generating diagnostic report...</textarea>
+    <textarea id="report-textarea" class="report-textarea" readonly spellcheck="false" aria-label="Sanitized diagnostic report Markdown">Generating diagnostic report...</textarea>
   </dialog>
 
   <!-- What's New Modal -->
@@ -169,7 +162,7 @@
         <h3 class="modal-title" id="release-title">What's new</h3>
         <div class="modal-sub" id="release-date"></div>
       </div>
-      <button class="btn btn-sm" onclick="closeReleaseNotes()" aria-label="Close">✕ Close</button>
+      <button id="close-release-btn" type="button" class="btn btn-sm" aria-label="Close release notes">Close</button>
     </div>
     <ul id="release-changes" class="release-changes"></ul>
   </dialog>

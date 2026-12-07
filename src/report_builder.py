@@ -21,6 +21,7 @@ def build_diagnostic_markdown(state: dict) -> str:
     attention_count = state.get("attention_count", 0)
     attention_items = state.get("attention_items", []) or []
     sys_info = state.get("system", {}) or {}
+    ups = state.get("ups", {}) or {}
     backups = state.get("backups", {}) or {}
     apps = state.get("apps", {}) or {}
 
@@ -61,8 +62,42 @@ def build_diagnostic_markdown(state: dict) -> str:
         "",
     ])
 
-    # 3. Backup Pipelines & Offsite Sync
-    lines.append("## 3. Backup Pipelines & Offsite Sync Issues")
+    # 3. Power & UPS Protection
+    lines.append("## 3. Power & UPS Protection")
+    if not ups or not ups.get("configured"):
+        lines.append("- ℹ️ Not configured on this host.")
+    else:
+        ups_icon = "✅" if ups.get("healthy", False) else "❌"
+        model = ups.get("model") or "UPS"
+        lines.append(
+            f"- **Status:** {ups_icon} {ups.get('state_label', 'Unknown')} "
+            f"(`{ups.get('status_raw') or 'n/a'}`) — {model}"
+        )
+        charge = ups.get("battery_charge")
+        charge_str = f"{charge}%" if charge is not None else "n/a"
+        runtime_str = ups.get("runtime_text") or "n/a"
+        load_pct = ups.get("load_percent")
+        load_w = ups.get("load_watts")
+        if load_pct is not None and load_w is not None:
+            load_summary = f"{load_pct}% (~{load_w}W)"
+        elif load_pct is not None:
+            load_summary = f"{load_pct}%"
+        else:
+            load_summary = "n/a"
+        lines.append(
+            f"- **Battery & Load:** Charge {charge_str} | Runtime {runtime_str} | Load {load_summary}"
+        )
+        checks = ups.get("checks") or []
+        passed = ups.get("checks_passed", sum(1 for c in checks if c.get("passed")))
+        total = ups.get("checks_total", len(checks))
+        lines.append(f"- **Setup Verification:** {passed}/{total} checks passed")
+        for chk in checks:
+            if not chk.get("passed"):
+                lines.append(f"  - ❌ **{chk.get('label', 'Check')}:** {chk.get('detail', 'failed')}")
+    lines.append("")
+
+    # 4. Backup Pipelines & Offsite Sync
+    lines.append("## 4. Backup Pipelines & Offsite Sync Issues")
     offsite_list = backups.get("offsite", []) or []
     local_list = backups.get("local_pipelines", []) or []
 
@@ -102,8 +137,8 @@ def build_diagnostic_markdown(state: dict) -> str:
         )
     lines.append("")
 
-    # 4. Applications, Watchtowers & Containers
-    lines.append("## 4. Applications, Watchtowers & Containers Issues")
+    # 5. Applications, Watchtowers & Containers
+    lines.append("## 5. Applications, Watchtowers & Containers Issues")
     if not apps.get("docker_available", True):
         lines.append(f"- ❌ **Docker Engine Unavailable:** {apps.get('error', 'Unknown error')}")
     else:
