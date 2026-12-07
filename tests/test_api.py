@@ -14,6 +14,10 @@ async def test_api_status_mock_mode_nominal():
         assert data["overall_healthy"] is True
         assert data["attention_count"] == 0
         assert "system" in data
+        assert "ups" in data
+        assert data["ups"]["configured"] is True
+        assert data["ups"]["healthy"] is True
+        assert data["ups"]["checks_passed"] == data["ups"]["checks_total"] == 4
         assert "backups" in data
         assert "apps" in data
 
@@ -27,6 +31,9 @@ async def test_api_status_mock_mode_degraded():
         assert data["overall_healthy"] is False
         assert data["attention_count"] > 0
         assert len(data["attention_items"]) > 0
+        assert data["ups"]["configured"] is True
+        assert data["ups"]["healthy"] is False
+        assert any("UPS" in item for item in data["attention_items"])
 
 
 @pytest.mark.asyncio
