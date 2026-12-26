@@ -693,7 +693,10 @@ function openReleaseNotes() {
 function wireEventListeners() {
   document.getElementById("refresh-btn")?.addEventListener("click", async () => {
     try {
-      await fetch("/api/refresh", { method: "POST" });
+      await fetch("/api/refresh", {
+        method: "POST",
+        headers: { "X-Requested-With": "fetch" },
+      });
       fetchStatus();
     } catch (e) {
       console.error(e);

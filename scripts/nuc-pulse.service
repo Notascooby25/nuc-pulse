@@ -10,6 +10,8 @@ Restart=always
 RestartSec=5s
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-__REPO_DIR__/.env
+NoNewPrivileges=yes
+UMask=0077
 
 [Install]
 WantedBy=default.target

@@ -9,3 +9,5 @@ WorkingDirectory=__REPO_DIR__
 ExecStart=__REPO_DIR__/scripts/autoupdate.sh
 StandardOutput=journal
 StandardError=journal
+NoNewPrivileges=yes
+UMask=0077

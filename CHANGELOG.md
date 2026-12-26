@@ -2,6 +2,9 @@
 
 What changed in each version, newest first, in plain English. One entry per release, added just before the owner's go-ahead.
 
+## 0.3.2 - 2026-12-26
+- Security hardening release: expanded log and report scrubbing for quoted/JSON secrets, auth headers, and IPv6 addresses; added HTTP security headers, same-origin checks, and refresh throttling/locking; bounded backup log reads; pinned Python dependencies; hardened systemd and CI configurations; and ensured missing Docker or uninitialized state never reports a false green status.
+
 ## 0.3.1 - 2026-12-07
 - Stopped a false "Cannot read /etc/ups/nut.conf" alert on Fedora servers where `/etc/ups/nut.conf` is locked to `root:nut` (`0640`). When `nut.conf` is permission-restricted and `nut-monitor.service` is already active, NUC Pulse now marks the check healthy instead of demanding weaker file permissions; it still raises an alert if `nut-monitor` is not running, `nut.conf` is missing, or a readable `nut.conf` is not set to `MODE=netclient`.
 

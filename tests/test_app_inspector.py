@@ -147,3 +147,10 @@ async def test_inspect_apps_watchtower_error_detection():
     wt = res["watchtowers"][0]
     assert wt["healthy"] is False
     assert "error" in wt["status_text"].lower()
+
+
+@pytest.mark.asyncio
+async def test_missing_docker_socket_is_unhealthy(tmp_path):
+    res = await inspect_apps_and_containers(docker_socket=str(tmp_path / "missing.sock"))
+    assert res["docker_available"] is False
+    assert res["all_healthy"] is False
