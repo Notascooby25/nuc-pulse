@@ -93,6 +93,9 @@ def _scan_backup_files(srv_path: Path) -> dict:
     return categories
 
 
+MAX_LOG_READ_BYTES = 65536
+
+
 def _parse_sync_log(log_path: Path, current_time: float, threshold_hours: float) -> dict:
     if not log_path.is_file():
         return {
@@ -108,8 +111,16 @@ def _parse_sync_log(log_path: Path, current_time: float, threshold_hours: float)
         mtime = stat.st_mtime
         age_hours = (current_time - mtime) / 3600.0
 
-        with open(log_path, "r", encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
+        with open(log_path, "rb") as f:
+            start_pos = max(0, stat.st_size - MAX_LOG_READ_BYTES)
+            if start_pos > 0:
+                f.seek(start_pos)
+            raw_bytes = f.read(MAX_LOG_READ_BYTES)
+
+        chunk = raw_bytes.decode("utf-8", errors="replace")
+        if start_pos > 0 and "\n" in chunk:
+            chunk = chunk.split("\n", 1)[1]
+        lines = chunk.splitlines(keepends=True)
 
         tail_lines = lines[-15:] if len(lines) >= 15 else lines
         raw_tail = "".join(tail_lines)
@@ -144,7 +155,7 @@ def _parse_sync_log(log_path: Path, current_time: float, threshold_hours: float)
     except Exception as e:
         return {
             "healthy": False,
-            "status_text": f"Error parsing log: {e}",
+            "status_text": f"Error parsing log ({type(e).__name__})",
             "last_run": None,
             "age_hours": None,
             "log_tail": "",

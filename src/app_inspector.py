@@ -218,7 +218,7 @@ async def inspect_apps_and_containers(
         # Docker not available or socket missing
         return {
             "docker_available": False,
-            "all_healthy": True,
+            "all_healthy": False,
             "core_apps": [],
             "watchtowers": [],
             "containers": [],
@@ -247,7 +247,7 @@ async def inspect_apps_and_containers(
             "core_apps": [],
             "watchtowers": [],
             "containers": [],
-            "error": f"Docker connection failed: {e}",
+            "error": f"Docker connection failed ({type(e).__name__})",
         }
 
     probe_kwargs = {"transport": probe_transport} if probe_transport else {}

@@ -98,3 +98,26 @@ async def test_inspect_backups_catches_stale_archive(tmp_path):
     assert sleep_pipe is not None
     assert sleep_pipe["healthy"] is False
     assert "stale" in sleep_pipe["status_text"].lower()
+
+
+@pytest.mark.asyncio
+async def test_inspect_backups_bounds_large_sync_logs(tmp_path):
+    srv_dir = tmp_path / "srv"
+    shared_backups = srv_dir / "shared" / "backups"
+    shared_backups.mkdir(parents=True, exist_ok=True)
+
+    now = time.time()
+    syno_log = shared_backups / "synology_backup_cron.log"
+    # Write >128 KiB of historical lines followed by a clean tail
+    filler = ("[2026-11-01T00:00:00Z] info: syncing file " + ("x" * 100) + "\n") * 1000
+    syno_log.write_text(filler + "[2026-11-02T06:30:00Z] Completed with 0 errors\n", encoding="utf-8")
+    os.utime(syno_log, (now - 600, now - 600))
+
+    google_log = shared_backups / "google_backup_cron.log"
+    google_log.write_text("[2026-11-02T06:30:00Z] OK\n", encoding="utf-8")
+    os.utime(google_log, (now - 600, now - 600))
+
+    res = await inspect_backups(srv_root=str(srv_dir), now=now)
+    syno = next(x for x in res["offsite"] if x["name"] == "Synology NAS Mirror")
+    assert syno["healthy"] is True
+    assert "Completed with 0 errors" in syno["log_tail"]

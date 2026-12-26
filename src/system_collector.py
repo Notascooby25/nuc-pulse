@@ -231,7 +231,7 @@ def _get_os_updates_sync(updates_file: str) -> dict:
                 "total_updates": 0,
                 "security_updates": 0,
                 "healthy": True,
-                "summary": f"Could not read updates: {e}",
+                "summary": f"Could not read updates ({type(e).__name__})",
             }
 
     # 2. Fedora / RHEL dnf check-update (using local cache -C)
